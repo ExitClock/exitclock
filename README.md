@@ -20,6 +20,16 @@ commitments are spread over the usage they cover, so the numbers compare fairly
 with an EU provider's monthly price. Legacy CUR headers (`lineItem/...`) work too.
 A synthetic sample lives in `testdata/cur2/`.
 
+### Exit-readiness level
+
+```sh
+go run ./cmd/exitclock level
+```
+
+Five questions place you on L0 (manual) to L4 (Kubernetes with GitOps,
+recreatable from git). `-answers infra=2,apps=3,deploy=2,rebuild=1,restore=1`
+skips the prompts. The level and the lock-in score are models, not measurements.
+
 ## Data
 
 Which AWS line items map to which service kind, and what each provider offers,
