@@ -6,6 +6,17 @@ Exitclock reads your cost export (CUR 2.0 / FOCUS CSV) **locally**. Nothing leav
 
 > Status: early development. First release planned for February 2027.
 
+## Try it (development build)
+
+```sh
+go run ./cmd/exitclock summary path/to/cur-export.csv.gz
+```
+
+`summary` prints amortised cost per service: Savings Plan and Reserved Instance
+commitments are spread over the usage they cover, so the numbers compare fairly
+with an EU provider's monthly price. Legacy CUR headers (`lineItem/...`) work too.
+A synthetic sample lives in `testdata/cur2/`.
+
 - Website: https://exitclock.eu
 - License: [AGPL-3.0](LICENSE)
 
