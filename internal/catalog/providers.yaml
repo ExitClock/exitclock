@@ -1,0 +1,106 @@
+# EU providers and how each covers a service kind (see aws.yaml for kinds).
+#
+# fit: managed     - the provider runs an equivalent service (url = source)
+#      self_hosted - run open-source software on the provider's VMs
+#      none        - no practical equivalent at this provider
+#      unknown     - not verified yet; the report says so
+# A kind a provider does not list counts as "none".
+#
+# Only list "managed" for products seen on the provider's own site on the
+# "checked" date. Prices live separately (pricing data).
+providers:
+  hetzner:
+    name: Hetzner
+    url: https://www.hetzner.com/cloud/
+    checked: 2026-11-28
+    offerings:
+      compute:            {fit: managed, product: "Cloud Servers", url: "https://docs.hetzner.com/cloud/servers/overview/"}
+      block_storage:      {fit: managed, product: "Volumes", url: "https://docs.hetzner.com/cloud/volumes/overview/"}
+      snapshot:           {fit: managed, product: "Backups and Snapshots", url: "https://docs.hetzner.com/cloud/servers/backups-snapshots/overview/"}
+      object_storage:     {fit: managed, product: "Object Storage", url: "https://docs.hetzner.com/storage/object-storage/overview/"}
+      file_storage:       {fit: self_hosted, note: "NFS server on a cloud server"}
+      egress:             {fit: managed, product: "Cloud Servers traffic", url: "https://docs.hetzner.com/cloud/servers/overview/"}
+      internal_transfer:  {fit: managed, product: "Networks", url: "https://docs.hetzner.com/networking/networks/overview/"}
+      public_ip:          {fit: managed, product: "Primary IPs", url: "https://docs.hetzner.com/cloud/servers/primary-ips/overview/"}
+      nat_gateway:        {fit: self_hosted, note: "NAT on a small cloud server; no managed NAT product"}
+      load_balancer:      {fit: managed, product: "Load Balancers", url: "https://docs.hetzner.com/networking/load-balancers/overview/"}
+      dns:                {fit: managed, product: "Hetzner DNS", url: "https://docs.hetzner.com/networking/dns/overview/"}
+      managed_kubernetes: {fit: self_hosted, note: "k3s or Talos on cloud servers; no managed Kubernetes product"}
+      managed_sql:        {fit: self_hosted, note: "PostgreSQL or MySQL on cloud servers or Kubernetes (operator)"}
+      container_registry: {fit: self_hosted, note: "Harbor or Zot"}
+      cache:              {fit: self_hosted, note: "Valkey"}
+      search:             {fit: self_hosted, note: "OpenSearch"}
+      kafka:              {fit: self_hosted, note: "Kafka (Strimzi) or Redpanda"}
+      document_db:        {fit: self_hosted, note: "MongoDB or FerretDB"}
+      observability:      {fit: self_hosted, note: "Prometheus, Grafana, Loki"}
+      secrets:            {fit: self_hosted, note: "OpenBao or SOPS"}
+      serverless_containers: {fit: self_hosted, note: "Kubernetes"}
+      api_gateway:        {fit: self_hosted, note: "Traefik, Kong or ingress-nginx; routes must be rewritten"}
+      cdn:                {fit: none, note: "use a separate EU CDN"}
+      email:              {fit: unknown}
+
+  ovh:
+    name: OVHcloud
+    url: https://www.ovhcloud.com/en/public-cloud/
+    checked: 2026-11-28
+    offerings:
+      compute:            {fit: managed, product: "Virtual Machine Instances", url: "https://www.ovhcloud.com/en/public-cloud/virtual-instances/"}
+      block_storage:      {fit: managed, product: "Block Storage", url: "https://www.ovhcloud.com/en/public-cloud/block-storage/"}
+      snapshot:           {fit: unknown, note: "Backup Center is in OVHcloud Labs"}
+      object_storage:     {fit: managed, product: "Object Storage", url: "https://www.ovhcloud.com/en/public-cloud/object-storage/", note: "also Cold Archive"}
+      file_storage:       {fit: managed, product: "File Storage", url: "https://www.ovhcloud.com/en/public-cloud/file-storage/"}
+      egress:             {fit: managed, product: "Virtual Machine Instances traffic", url: "https://www.ovhcloud.com/en/public-cloud/virtual-instances/"}
+      internal_transfer:  {fit: managed, product: "Private Network (vRack)", url: "https://www.ovhcloud.com/en/public-cloud/private-network/"}
+      public_ip:          {fit: managed, product: "Floating IP", url: "https://www.ovhcloud.com/en/public-cloud/floating-ip/"}
+      nat_gateway:        {fit: managed, product: "Gateway", url: "https://www.ovhcloud.com/en/public-cloud/gateway/"}
+      load_balancer:      {fit: managed, product: "Load Balancer", url: "https://www.ovhcloud.com/en/public-cloud/load-balancer/"}
+      dns:                {fit: unknown}
+      managed_kubernetes: {fit: managed, product: "Managed Kubernetes Service", url: "https://www.ovhcloud.com/en/public-cloud/kubernetes/"}
+      managed_sql:        {fit: managed, product: "PostgreSQL and MySQL", url: "https://www.ovhcloud.com/en/public-cloud/postgresql/"}
+      container_registry: {fit: managed, product: "Managed Private Registry", url: "https://www.ovhcloud.com/en/public-cloud/managed-private-registry/"}
+      cache:              {fit: managed, product: "Valkey", url: "https://www.ovhcloud.com/en/public-cloud/valkey/"}
+      search:             {fit: managed, product: "OpenSearch", url: "https://www.ovhcloud.com/en/public-cloud/opensearch/"}
+      kafka:              {fit: managed, product: "Kafka", url: "https://www.ovhcloud.com/en/public-cloud/apache-kafka/"}
+      document_db:        {fit: managed, product: "MongoDB", url: "https://www.ovhcloud.com/en/public-cloud/mongodb/"}
+      observability:      {fit: managed, product: "Logs Data Platform and Managed Dashboards", url: "https://www.ovhcloud.com/en/identity-security-operations/logs-data-platform/"}
+      secrets:            {fit: managed, product: "Secret Manager and KMS", url: "https://www.ovhcloud.com/en/identity-security-operations/secret-manager/"}
+      serverless_containers: {fit: self_hosted, note: "Managed Kubernetes Service"}
+      streaming:          {fit: managed, product: "Kafka", url: "https://www.ovhcloud.com/en/public-cloud/apache-kafka/", note: "Kafka API instead of Kinesis API"}
+      api_gateway:        {fit: self_hosted, note: "ingress controller on Managed Kubernetes; routes must be rewritten"}
+      functions:          {fit: none, note: "Serverless is only in OVHcloud Labs"}
+      cdn:                {fit: unknown}
+      email:              {fit: unknown}
+
+  scaleway:
+    name: Scaleway
+    url: https://www.scaleway.com/en/all-products/
+    checked: 2026-11-28
+    offerings:
+      compute:            {fit: managed, product: "Instances", url: "https://www.scaleway.com/en/all-products/"}
+      block_storage:      {fit: managed, product: "Block Storage", url: "https://www.scaleway.com/en/all-products/"}
+      snapshot:           {fit: unknown}
+      object_storage:     {fit: managed, product: "Object Storage", url: "https://www.scaleway.com/en/all-products/", note: "also Scaleway Glacier"}
+      file_storage:       {fit: unknown}
+      egress:             {fit: managed, product: "Instances traffic", url: "https://www.scaleway.com/en/all-products/"}
+      internal_transfer:  {fit: managed, product: "VPC", url: "https://www.scaleway.com/en/all-products/"}
+      public_ip:          {fit: unknown}
+      nat_gateway:        {fit: managed, product: "Public Gateway", url: "https://www.scaleway.com/en/all-products/"}
+      load_balancer:      {fit: managed, product: "Load Balancer", url: "https://www.scaleway.com/en/all-products/"}
+      dns:                {fit: managed, product: "Domain names", url: "https://www.scaleway.com/en/all-products/"}
+      managed_kubernetes: {fit: managed, product: "Kubernetes Kapsule", url: "https://www.scaleway.com/en/all-products/"}
+      managed_sql:        {fit: managed, product: "Managed Database for PostgreSQL and MySQL", url: "https://www.scaleway.com/en/all-products/"}
+      container_registry: {fit: managed, product: "Container Registry", url: "https://www.scaleway.com/en/all-products/"}
+      cache:              {fit: managed, product: "Managed Database for Redis", url: "https://www.scaleway.com/en/all-products/"}
+      search:             {fit: self_hosted, note: "OpenSearch on Instances or Kapsule"}
+      kafka:              {fit: managed, product: "Clusters for Apache Kafka", url: "https://www.scaleway.com/en/all-products/"}
+      document_db:        {fit: managed, product: "Managed Document Database", url: "https://www.scaleway.com/en/all-products/"}
+      cdn:                {fit: managed, product: "Edge Services", url: "https://www.scaleway.com/en/all-products/"}
+      observability:      {fit: managed, product: "Cockpit", url: "https://www.scaleway.com/en/all-products/"}
+      secrets:            {fit: managed, product: "Secret Manager and Key Manager", url: "https://www.scaleway.com/en/all-products/"}
+      email:              {fit: managed, product: "Transactional Email", url: "https://www.scaleway.com/en/all-products/"}
+      serverless_containers: {fit: managed, product: "Serverless Containers", url: "https://www.scaleway.com/en/all-products/"}
+      functions:          {fit: managed, product: "Serverless Functions", url: "https://www.scaleway.com/en/all-products/", note: "code and triggers need porting"}
+      queue:              {fit: managed, product: "Queues", url: "https://www.scaleway.com/en/all-products/", note: "SQS API compatibility not confirmed yet"}
+      pubsub:             {fit: managed, product: "Topics & Events", url: "https://www.scaleway.com/en/all-products/", note: "SNS API compatibility not confirmed yet"}
+      streaming:          {fit: managed, product: "Clusters for Apache Kafka", url: "https://www.scaleway.com/en/all-products/", note: "Kafka API instead of Kinesis API"}
+      api_gateway:        {fit: self_hosted, note: "ingress controller on Kapsule; routes must be rewritten"}

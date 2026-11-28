@@ -1,0 +1,86 @@
+# How CUR line items map to service kinds. Rules are tried in order and the
+# first match wins. "product" matches line_item_product_code exactly; "usage"
+# matches a substring of line_item_usage_type. A rule with neither matches all.
+# Line items that match no rule are reported as "unmapped", never dropped.
+#
+# lockin: none   - commodity infrastructure, any provider runs it
+#         medium - managed service with open-source or API-compatible options
+#         high   - proprietary API; the application has to change
+# dropped: true - the cost does not carry over to another provider
+kinds:
+  compute:            {name: "Virtual machines", lockin: none}
+  block_storage:      {name: "Block storage", lockin: none}
+  snapshot:           {name: "Snapshots and backups", lockin: none}
+  object_storage:     {name: "Object storage (S3 API)", lockin: none}
+  file_storage:       {name: "Network file storage", lockin: medium}
+  egress:             {name: "Data transfer out", lockin: none}
+  internal_transfer:  {name: "Inter-zone and inbound transfer", lockin: none}
+  public_ip:          {name: "Public IPv4 addresses", lockin: none}
+  nat_gateway:        {name: "NAT gateway", lockin: none}
+  load_balancer:      {name: "Load balancer", lockin: none}
+  managed_sql:        {name: "Managed PostgreSQL / MySQL", lockin: medium}
+  managed_kubernetes: {name: "Managed Kubernetes", lockin: none}
+  container_registry: {name: "Container registry", lockin: none}
+  cache:              {name: "Managed Redis / Valkey", lockin: medium}
+  search:             {name: "Managed OpenSearch", lockin: medium}
+  kafka:              {name: "Managed Kafka", lockin: medium}
+  cdn:                {name: "CDN", lockin: medium}
+  dns:                {name: "DNS", lockin: none}
+  observability:      {name: "Monitoring and logs", lockin: medium}
+  secrets:            {name: "Secrets and keys", lockin: medium}
+  email:              {name: "Transactional email", lockin: medium}
+  serverless_containers: {name: "Serverless containers (Fargate)", lockin: medium}
+  functions:          {name: "Serverless functions", lockin: high}
+  key_value_db:       {name: "DynamoDB", lockin: high}
+  document_db:        {name: "DocumentDB", lockin: high}
+  queue:              {name: "Message queue (SQS)", lockin: high}
+  pubsub:             {name: "Pub/sub (SNS)", lockin: high}
+  streaming:          {name: "Kinesis", lockin: high}
+  identity:           {name: "User identity (Cognito)", lockin: high}
+  api_gateway:        {name: "API gateway", lockin: high}
+  support:            {name: "AWS support plan", lockin: none, dropped: true}
+  commitment:         {name: "Unused Savings Plan / RI commitment", lockin: none, dropped: true}
+  overhead:           {name: "Tax, credits and refunds", lockin: none, dropped: true}
+  unmapped:           {name: "Not yet mapped", lockin: medium}
+
+rules:
+  # Transfer is billed under many product codes, so match it first.
+  - {usage: DataTransfer-Out-Bytes, kind: egress}
+  - {usage: DataTransfer-Regional-Bytes, kind: internal_transfer}
+  - {usage: DataTransfer-In-Bytes, kind: internal_transfer}
+  - {usage: NatGateway, kind: nat_gateway}
+  - {usage: PublicIPv4, kind: public_ip}
+  - {usage: ElasticIP, kind: public_ip}
+  - {product: AmazonEC2, usage: "EBS:Snapshot", kind: snapshot}
+  - {product: AmazonEC2, usage: "EBS:", kind: block_storage}
+  - {product: AmazonEC2, kind: compute}
+  - {product: AmazonS3, kind: object_storage}
+  - {product: AmazonS3GlacierDeepArchive, kind: object_storage}
+  - {product: AmazonEFS, kind: file_storage}
+  - {product: AWSBackup, kind: snapshot}
+  - {product: AmazonRDS, kind: managed_sql}
+  - {product: AmazonEKS, kind: managed_kubernetes}
+  - {product: AmazonECR, kind: container_registry}
+  - {product: AmazonECS, kind: serverless_containers}
+  - {product: AWSELB, kind: load_balancer}
+  - {product: AmazonElastiCache, kind: cache}
+  - {product: AmazonES, kind: search}
+  - {product: AmazonMSK, kind: kafka}
+  - {product: AmazonCloudFront, kind: cdn}
+  - {product: AmazonRoute53, kind: dns}
+  - {product: AmazonCloudWatch, kind: observability}
+  - {product: AWSSecretsManager, kind: secrets}
+  - {product: awskms, kind: secrets}
+  - {product: AmazonSES, kind: email}
+  - {product: AWSLambda, kind: functions}
+  - {product: AmazonDynamoDB, kind: key_value_db}
+  - {product: AmazonDocDB, kind: document_db}
+  - {product: AWSQueueService, kind: queue}
+  - {product: AmazonSNS, kind: pubsub}
+  - {product: AmazonKinesis, kind: streaming}
+  - {product: AmazonCognito, kind: identity}
+  - {product: AmazonApiGateway, kind: api_gateway}
+  - {product: AWSDeveloperSupport, kind: support}
+  - {product: AWSSupportBusiness, kind: support}
+  - {product: AWSSupportEnterprise, kind: support}
+  - {product: ComputeSavingsPlans, kind: commitment}

@@ -11,7 +11,7 @@ func TestSummarySample(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{"Months: 1", "[USD]", "AmazonRDS", "158.00", "993.32"} {
+	for _, want := range []string{"Months: 1", "USD", "Comparable per month: 903.32", "Managed PostgreSQL / MySQL", "158.00", "993.32", "Hetzner", "blocker"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("output missing %q:\n%s", want, got)
 		}

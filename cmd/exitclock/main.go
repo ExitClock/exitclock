@@ -8,16 +8,19 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"sort"
+	"strings"
 	"text/tabwriter"
 
+	"github.com/exitclock/exitclock/internal/analysis"
+	"github.com/exitclock/exitclock/internal/catalog"
 	"github.com/exitclock/exitclock/internal/cur"
 )
 
 const usage = `Usage: exitclock <command> [arguments]
 
 Commands:
-  summary FILE...   amortised cost per service from CUR 2.0 CSV files (.csv or .csv.gz)
+  summary FILE...   amortised cost per service kind and migration effort per EU provider,
+                    from CUR 2.0 CSV files (.csv or .csv.gz)
 `
 
 func main() {
@@ -51,52 +54,51 @@ func run(args []string, out io.Writer) error {
 }
 
 func summary(paths []string, out io.Writer) error {
-	perService := map[string]float64{}
-	months := map[string]bool{}
-	currencies := map[string]bool{}
-	var total float64
+	cat := catalog.Default()
+	a := analysis.New(cat)
 	for _, p := range paths {
-		err := cur.ReadFile(p, func(li cur.LineItem) error {
-			c := li.EffectiveCost()
-			perService[li.ProductCode] += c
-			total += c
-			if !li.UsageStart.IsZero() {
-				months[li.UsageStart.Format("2006-01")] = true
-			}
-			if li.Currency != "" {
-				currencies[li.Currency] = true
-			}
-			return nil
-		})
-		if err != nil {
+		if err := cur.ReadFile(p, a.Add); err != nil {
 			return err
 		}
 	}
+	r := a.Result()
 
-	services := make([]string, 0, len(perService))
-	for s := range perService {
-		services = append(services, s)
+	currency := "unknown"
+	if len(r.Currencies) > 0 {
+		currency = strings.Join(r.Currencies, ", ")
 	}
-	sort.Slice(services, func(i, j int) bool { return perService[services[i]] > perService[services[j]] })
+	fmt.Fprintf(out, "Months: %d  Currency: %s  Comparable per month: %.2f\n\n", len(r.Months), currency, r.MonthlyComparable())
 
-	fmt.Fprintf(out, "Months: %d  Currency: %s\n\n", len(months), keys(currencies))
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', tabwriter.AlignRight)
-	fmt.Fprintln(tw, "Service\tAmortised cost\t")
-	for _, s := range services {
-		fmt.Fprintf(tw, "%s\t%.2f\t\n", s, perService[s])
+	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	header := []string{"Service", "Amortised", "Lock-in"}
+	for _, p := range cat.Providers {
+		header = append(header, p.Name)
 	}
-	fmt.Fprintf(tw, "Total\t%.2f\t\n", total)
-	return tw.Flush()
-}
-
-func keys(m map[string]bool) string {
-	ks := make([]string, 0, len(m))
-	for k := range m {
-		ks = append(ks, k)
+	fmt.Fprintln(tw, strings.Join(header, "\t"))
+	for _, id := range r.KindsByCost() {
+		k := cat.Kinds[id]
+		row := []string{k.Name, fmt.Sprintf("%.2f", r.ByKind[id]), k.Lockin}
+		if k.Dropped {
+			row[2] = "not compared"
+		}
+		for _, p := range cat.Providers {
+			effort := p.Effort(k)
+			if k.Dropped {
+				effort = "-"
+			}
+			row = append(row, effort)
+		}
+		fmt.Fprintln(tw, strings.Join(row, "\t"))
 	}
-	sort.Strings(ks)
-	if len(ks) == 0 {
-		return "unknown"
+	fmt.Fprintf(tw, "Total\t%.2f%s\n", r.Total, strings.Repeat("\t", len(header)-2))
+	if err := tw.Flush(); err != nil {
+		return err
 	}
-	return fmt.Sprint(ks)
+	if len(r.Unmapped) > 0 {
+		fmt.Fprintln(out, "\nNot yet mapped (please open an issue):")
+		for _, code := range r.UnmappedByCost() {
+			fmt.Fprintf(out, "  %s  %.2f\n", code, r.Unmapped[code])
+		}
+	}
+	return nil
 }
