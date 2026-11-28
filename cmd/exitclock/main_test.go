@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -41,8 +42,19 @@ func TestLevelInteractive(t *testing.T) {
 		"-answers infra=2,apps=3,deploy=1,rebuild=1,restore=0")
 }
 
+func TestReport(t *testing.T) {
+	out := t.TempDir() + "/r.html"
+	got := runOut(t, "", "report", "-o", out, "-fx", "USD=1.25", "-answers", "infra=2,apps=3,deploy=2,rebuild=1,restore=1", "../../testdata/cur2/sample.csv")
+	assertContains(t, got, "Report written to")
+	html, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, string(html), "€723", ">L4<", "set with -fx") // 903.32 / 1.25
+}
+
 func TestRunErrors(t *testing.T) {
-	for _, args := range [][]string{nil, {"nope"}, {"summary"}, {"summary", "missing.csv"}, {"level", "-answers", "infra=1"}} {
+	for _, args := range [][]string{nil, {"nope"}, {"summary"}, {"summary", "missing.csv"}, {"level", "-answers", "infra=1"}, {"report"}, {"report", "-fx", "USD", "x.csv"}} {
 		if err := run(args, strings.NewReader(""), &strings.Builder{}); err == nil {
 			t.Errorf("run(%q) returned nil error", args)
 		}

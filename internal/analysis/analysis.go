@@ -18,6 +18,21 @@ type Result struct {
 	Unmapped   map[string]float64 // product code -> cost, for kinds no rule matched
 	Total      float64            // all line items
 	Comparable float64            // Total minus dropped kinds (support, commitments, tax, credits)
+
+	// Usage[kind][pricing unit] sums usage amounts of usage rows, e.g.
+	// Usage["block_storage"]["GB-Mo"]. Hour units are normalised to "Hrs".
+	Usage map[string]map[string]float64
+	// InstanceHours[kind][instance type] sums hours of rows that name an
+	// instance type (EC2, RDS, ElastiCache, OpenSearch).
+	InstanceHours map[string]map[string]float64
+}
+
+// UnitHours is the normalised pricing unit for hourly usage.
+const UnitHours = "Hrs"
+
+// usageTypes are the line item types that represent consumed resources.
+var usageTypes = map[string]bool{
+	cur.TypeUsage: true, cur.TypeDiscountedUsage: true, cur.TypeSavingsPlanCoveredUsage: true,
 }
 
 // Analyzer accumulates line items; use Add as the cur.Read callback.
@@ -31,8 +46,11 @@ type Analyzer struct {
 // New returns an Analyzer that classifies with cat.
 func New(cat *catalog.Catalog) *Analyzer {
 	return &Analyzer{
-		cat:        cat,
-		res:        Result{ByKind: map[string]float64{}, Unmapped: map[string]float64{}},
+		cat: cat,
+		res: Result{
+			ByKind: map[string]float64{}, Unmapped: map[string]float64{},
+			Usage: map[string]map[string]float64{}, InstanceHours: map[string]map[string]float64{},
+		},
 		months:     map[string]bool{},
 		currencies: map[string]bool{},
 	}
@@ -50,6 +68,17 @@ func (a *Analyzer) Add(li cur.LineItem) error {
 	}
 	if k.ID == catalog.KindUnmapped {
 		a.res.Unmapped[li.ProductCode] += c
+	}
+	if usageTypes[li.Type] && li.UsageAmount != 0 {
+		unit := li.PricingUnit
+		if unit == "Hours" || unit == "Hrs" {
+			unit = UnitHours
+		}
+		if unit == UnitHours && li.InstanceType != "" {
+			add(a.res.InstanceHours, k.ID, li.InstanceType, li.UsageAmount)
+		} else {
+			add(a.res.Usage, k.ID, unit, li.UsageAmount)
+		}
 	}
 	if !li.UsageStart.IsZero() {
 		a.months[li.UsageStart.Format("2006-01")] = true
@@ -80,10 +109,26 @@ func (r Result) UnmappedByCost() []string {
 
 // MonthlyComparable is the comparable cost per month covered by the export.
 func (r Result) MonthlyComparable() float64 {
+	return r.Comparable / r.monthCount()
+}
+
+// MonthlyUsage is Usage[kind][unit] per month covered by the export.
+func (r Result) MonthlyUsage(kind, unit string) float64 {
+	return r.Usage[kind][unit] / r.monthCount()
+}
+
+func (r Result) monthCount() float64 {
 	if len(r.Months) == 0 {
-		return r.Comparable
+		return 1
 	}
-	return r.Comparable / float64(len(r.Months))
+	return float64(len(r.Months))
+}
+
+func add(m map[string]map[string]float64, k1, k2 string, v float64) {
+	if m[k1] == nil {
+		m[k1] = map[string]float64{}
+	}
+	m[k1][k2] += v
 }
 
 func byValueDesc(m map[string]float64) []string {

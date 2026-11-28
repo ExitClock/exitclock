@@ -43,6 +43,23 @@ func TestAnalyzeSample(t *testing.T) {
 	if len(r.Unmapped) != 0 {
 		t.Errorf("unmapped = %v", r.Unmapped)
 	}
+	if got := r.InstanceHours["compute"]["c6i.2xlarge"]; got != 720 {
+		t.Errorf("c6i.2xlarge hours = %v, want 720 (SP-covered row)", got)
+	}
+	if got := r.InstanceHours["managed_sql"]["db.r6g.large"]; got != 720 {
+		t.Errorf("db.r6g.large hours = %v, want 720 (RI fee rows excluded)", got)
+	}
+	for kind, want := range map[string]float64{"block_storage": 500, "object_storage": 2000} {
+		if got := r.MonthlyUsage(kind, "GB-Mo"); got != want {
+			t.Errorf("%s GB-Mo = %v, want %v", kind, got, want)
+		}
+	}
+	if got := r.MonthlyUsage("egress", "GB"); got != 1794 {
+		t.Errorf("egress GB = %v, want 1794", got)
+	}
+	if got := r.MonthlyUsage("managed_kubernetes", UnitHours); got != 720 {
+		t.Errorf("EKS hours = %v, want 720 (Hours normalised to Hrs)", got)
+	}
 	if got := r.KindsByCost()[0]; got != "compute" {
 		t.Errorf("largest kind = %s, want compute", got)
 	}

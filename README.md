@@ -20,6 +20,18 @@ commitments are spread over the usage they cover, so the numbers compare fairly
 with an EU provider's monthly price. Legacy CUR headers (`lineItem/...`) work too.
 A synthetic sample lives in `testdata/cur2/`.
 
+### Report
+
+```sh
+go run ./cmd/exitclock report -answers infra=2,apps=3,deploy=2,rebuild=1,restore=1 path/to/cur-export.csv.gz
+```
+
+Writes `exitclock-report.html`: a self-contained page (no scripts, no external
+files) with the monthly EUR estimate per provider, blockers, effort per service,
+readiness level, lock-in score and every price source. Print it to PDF from the
+browser. Items without a published price are carried at their AWS cost, and the
+report says how much of the bill that is.
+
 ### Exit-readiness level
 
 ```sh
