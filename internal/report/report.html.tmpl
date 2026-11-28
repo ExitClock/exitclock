@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Exitclock report</title>
+<style>
+:root{--bg:#fff;--fg:#14181f;--muted:#5b6472;--line:#e3e6eb;--card:#f6f7f9;--ok:#1d7a46;--adapt:#9a6200;--blocker:#b42318;--unknown:#5b6472;--accent:#1f4fd1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1217;--fg:#e8ebf0;--muted:#9aa3b2;--line:#262c36;--card:#171b22;--ok:#4cc38a;--adapt:#f0b54a;--blocker:#ff7b72;--unknown:#9aa3b2;--accent:#7aa2ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 12px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .label{font-size:13px;color:var(--muted)}.card .big{font-size:24px;font-weight:650;margin:2px 0}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px}td.num,th.num{text-align:right;white-space:nowrap}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;border:1px solid currentColor;margin-left:6px}
+.e-ok{color:var(--ok)}.e-adapt{color:var(--adapt)}.e-blocker{color:var(--blocker)}.e-unknown{color:var(--unknown)}
+.carried{color:var(--muted)}
+ul{padding-left:20px}li{margin:4px 0}
+details{margin:8px 0}summary{cursor:pointer;color:var(--accent)}
+.cta{margin-top:36px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.cta a.button{display:inline-block;margin-top:8px;padding:10px 16px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
+a{color:var(--accent)}
+@media print{body{font-size:12px}main{padding:0}.cta a.button{color:var(--accent);background:none;border:1px solid var(--accent)}details{display:block}details>*{display:block}}
+</style>
+</head>
+<body>
+<main>
+<h1>Exitclock report</h1>
+<p class="muted small">Generated {{date .Generated}} on your machine. Nothing in this report was sent anywhere.
+{{len .Result.Months}} month(s) of AWS cost data{{with .Estimate.Currency}}, billed in {{.}}{{end}}{{if and .Estimate.Currency (ne .Estimate.Currency "EUR")}}, converted {{with .Prices.FX.Date}}at the ECB rate of {{.}}{{else}}at the rate given with -fx{{end}}{{end}}. All figures are EUR per month, excluding VAT.</p>
+
+<div class="cards">
+  <div class="card"><div class="label">AWS today (comparable)</div><div class="big">{{eur .Estimate.AWS}}</div><div class="small muted">amortised; excludes support, unused commitments, tax and credits</div></div>
+  {{range .Estimate.Providers}}
+  <div class="card"><div class="label">{{.Catalog.Name}} estimate</div><div class="big">{{eur .EU}}</div><div class="small">{{savingsPct .}} vs AWS · {{pct .PricedShare}} priced, rest carried at AWS cost</div></div>
+  {{end}}
+</div>
+
+<h2>Exit readiness</h2>
+<div class="cards">
+  {{with .Assessment}}<div class="card"><div class="label">Level</div><div class="big">{{.Level.Name}}</div><div class="small">{{.Level.Description}}</div></div>{{else}}<div class="card"><div class="label">Level</div><div class="big">–</div><div class="small">Run <code>exitclock level</code> to answer five questions.</div></div>{{end}}
+  <div class="card"><div class="label">Lock-in score</div><div class="big">{{printf "%.0f" .LockinScore}}/100</div><div class="small">{{.LockinBand}}: share of spend on proprietary or managed-only services</div></div>
+  <div class="card"><div class="label">Data transfer out</div><div class="big">{{pct .Estimate.EgressShare}}</div><div class="small">of the comparable AWS bill</div></div>
+</div>
+{{with .Assessment}}{{if .Findings}}<ul>{{range .Findings}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}
+
+<h2>What blocks the move</h2>
+{{range .Estimate.Providers}}
+<p><strong>{{.Catalog.Name}}:</strong> {{if .Blockers}}{{range $i, $b := .Blockers}}{{if $i}}, {{end}}{{$b.Kind.Name}} ({{eur $b.AWS}}){{end}}. No equivalent service, so the application has to change or keep a third-party service.{{else}}no blockers found in this bill.{{end}}</p>
+{{end}}
+
+<h2>Service by service</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Service</th><th class="num">AWS</th>{{range .Estimate.Providers}}<th class="num">{{.Catalog.Name}}</th>{{end}}</tr></thead>
+<tbody>
+{{range .Kinds}}<tr><td>{{.Name}}</td><td class="num">{{eur .AWS}}</td>{{range .Cells}}<td class="num{{if not .Priced}} carried{{end}}" title="{{.Basis}}">{{eur .EU}}<span class="badge e-{{.Effort}}">{{.Effort}}</span></td>{{end}}</tr>
+{{end}}
+<tr><th>Total</th><th class="num">{{eur .Estimate.AWS}}</th>{{range .Estimate.Providers}}<th class="num">{{eur .EU}}</th>{{end}}</tr>
+</tbody></table></div>
+<p class="small muted">Grey amounts are carried at the AWS cost because no price or equivalent is available. Effort: <span class="e-ok">ok</span> like-for-like, <span class="e-adapt">adapt</span> equivalent exists but configuration or code changes, <span class="e-blocker">blocker</span> no equivalent, <span class="e-unknown">unknown</span> not verified yet.</p>
+{{range .Estimate.Providers}}
+<details><summary>How the {{.Catalog.Name}} estimate was computed</summary><ul>{{range .Lines}}<li><strong>{{.Kind.Name}}:</strong> {{.Basis}}</li>{{end}}</ul></details>
+{{end}}
+
+{{if .Unmapped}}<h2>Not yet mapped</h2>
+<p class="small">These AWS products are not in Exitclock's catalog yet and are carried at AWS cost.</p>
+<ul>{{range .Unmapped}}<li>{{.Name}}: {{eur .EUR}}</li>{{end}}</ul>{{end}}
+
+{{if .NotCompared}}<h2>Not compared</h2>
+<ul>{{range .NotCompared}}<li>{{.Name}}: {{eur .EUR}}</li>{{end}}</ul>{{end}}
+
+<h2>Assumptions and sources</h2>
+<ul class="small">
+<li>AWS cost is amortised: Savings Plans and Reserved Instances are spread over the usage they cover. The export is assumed to cover whole calendar months.</li>
+<li>Each always-on AWS instance becomes the cheapest server with at least the same vCPUs and memory; dedicated vCPUs for non-burstable types. Managed databases are sized as self-managed servers where no managed price is listed.</li>
+<li>The level, lock-in score and estimates are models, not measurements. Migration effort and time are not included.</li>
+{{range .Sources}}<li>{{.Provider}} prices checked {{.Checked}} ({{.Region}}): {{range $i, $u := .URLs}}{{if $i}}, {{end}}<a href="{{$u}}">{{$u}}</a>{{end}}</li>{{end}}
+</ul>
+
+<div class="cta">
+<strong>Next step: Exit Check</strong>
+<p>A review of this report with an engineer: what to move first, what to rewrite, and a quote for the migration.</p>
+<a class="button" href="{{.CTA}}">Book an Exit Check</a>
+</div>
+<p class="small muted">Exitclock is open source (AGPL-3.0) and has no telemetry. github.com/exitclock/exitclock</p>
+</main>
+</body>
+</html>

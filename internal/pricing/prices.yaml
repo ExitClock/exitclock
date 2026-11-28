@@ -1,0 +1,138 @@
+# EU provider prices used for estimates. All amounts are EUR, excluding VAT.
+# Give either "eur" (per month, or per unit for transfer) or "eur_hour"
+# (per hour; converted with hours_per_month).
+# Every block names the page it was copied from and the date it was read.
+# A price that was not on the provider's page is left out, never guessed:
+# the report then says "price not available" for that item.
+
+hours_per_month: 730
+
+# Units of foreign currency per 1 EUR (ECB reference rate), for converting the
+# AWS bill. Override per run with -fx.
+fx:
+  rate: {USD: 1.0989}
+  date: 2026-11-17
+  source: "https://www.bancaditalia.it/compiti/operazioni-cambi/cambio/cambi_rif_20261117"
+
+providers:
+  hetzner:
+    checked: 2026-11-28
+    region: Germany (NBG1/FSN1)
+    servers:
+      - family: Cost-Optimized (shared vCPU)
+        source: "https://www.hetzner.com/cloud/cost-optimized"
+        note: "Page showed 'currently unavailable' and 'number of available servers is limited' on 2026-11-28."
+        traffic_tb: 20
+        plans:
+          - {name: CX23, vcpu: 2, ram_gb: 4, disk_gb: 40, eur: 5.99}
+          - {name: CX33, vcpu: 4, ram_gb: 8, disk_gb: 80, eur: 8.99}
+          - {name: CX43, vcpu: 8, ram_gb: 16, disk_gb: 160, eur: 16.49}
+          - {name: CX53, vcpu: 16, ram_gb: 32, disk_gb: 320, eur: 29.99}
+          - {name: CAX11, vcpu: 2, ram_gb: 4, disk_gb: 40, eur: 6.49, arch: arm}
+          - {name: CAX21, vcpu: 4, ram_gb: 8, disk_gb: 80, eur: 10.99, arch: arm}
+          - {name: CAX31, vcpu: 8, ram_gb: 16, disk_gb: 160, eur: 21.49, arch: arm}
+          - {name: CAX41, vcpu: 16, ram_gb: 32, disk_gb: 320, eur: 41.49, arch: arm}
+      - family: Regular Performance (shared vCPU, AMD)
+        source: "https://www.hetzner.com/cloud/regular-performance"
+        note: "NBG1 prices; HEL1 is cheaper."
+        traffic_tb: 20
+        plans:
+          - {name: CPX12, vcpu: 1, ram_gb: 2, disk_gb: 40, eur: 11.99}
+          - {name: CPX22, vcpu: 2, ram_gb: 4, disk_gb: 80, eur: 19.99}
+          - {name: CPX32, vcpu: 4, ram_gb: 8, disk_gb: 160, eur: 35.99}
+          - {name: CPX42, vcpu: 8, ram_gb: 16, disk_gb: 320, eur: 69.99}
+          - {name: CPX52, vcpu: 12, ram_gb: 24, disk_gb: 480, eur: 100.99}
+          - {name: CPX62, vcpu: 16, ram_gb: 32, disk_gb: 640, eur: 130.49}
+      - family: General Purpose (dedicated vCPU, AMD)
+        source: "https://www.hetzner.com/cloud/general-purpose"
+        note: "NBG1 prices; HEL1 is cheaper. Included traffic grows with plan size (20-60 TB)."
+        traffic_tb: 20
+        dedicated: true
+        plans:
+          - {name: CCX13, vcpu: 2, ram_gb: 8, disk_gb: 80, eur: 43.49}
+          - {name: CCX23, vcpu: 4, ram_gb: 16, disk_gb: 160, eur: 86.49}
+          - {name: CCX33, vcpu: 8, ram_gb: 32, disk_gb: 240, eur: 138.99}
+          - {name: CCX43, vcpu: 16, ram_gb: 64, disk_gb: 360, eur: 276.49}
+          - {name: CCX53, vcpu: 32, ram_gb: 128, disk_gb: 600, eur: 533.99}
+          - {name: CCX63, vcpu: 48, ram_gb: 192, disk_gb: 960, eur: 853.99}
+    units:
+      egress_tb:        {eur: 1.00, source: "https://www.hetzner.com/cloud/cost-optimized", note: "Per TB above the traffic included with each server."}
+      public_ipv4:      {eur: 0, source: "https://www.hetzner.com/cloud/cost-optimized", note: "Server prices are labelled 'incl. IPv4'."}
+      snapshot_gb:      {eur: 0.0143, source: "https://www.hetzner.com/cloud/cost-optimized"}
+      object_storage_base: {eur: 6.49, source: "https://www.hetzner.com/storage/object-storage/", note: "Includes 1 TB stored and 1 TB egress."}
+      object_storage_tb:   {eur_hour: 0.0087, source: "https://www.hetzner.com/storage/object-storage/", note: "Per TB above the included 1 TB."}
+      load_balancer:    {eur: 7.49, source: "https://www.hetzner.com/cloud/load-balancer/", note: "LB11; LB21 is 21.49, LB31 is 42.99."}
+
+  ovh:
+    checked: 2026-11-28
+    region: Europe (no regional prices published)
+    servers:
+      - family: General Purpose B3
+        source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"
+        note: "Prices from 1 Oct 2026, no commitment, including local storage and public IPv4 that are billed separately since then. The price page itself shows USD only."
+        dedicated: true
+        plans:
+          - {name: b3-8, vcpu: 2, ram_gb: 8, disk_gb: 50, eur: 45}
+          - {name: b3-16, vcpu: 4, ram_gb: 16, disk_gb: 100, eur: 87}
+          - {name: b3-32, vcpu: 8, ram_gb: 32, disk_gb: 200, eur: 173}
+          - {name: b3-64, vcpu: 16, ram_gb: 64, disk_gb: 400, eur: 343}
+          - {name: b3-128, vcpu: 32, ram_gb: 128, disk_gb: 400, eur: 642}
+          - {name: b3-256, vcpu: 64, ram_gb: 256, disk_gb: 400, eur: 1240}
+      - family: Compute C3
+        source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"
+        dedicated: true
+        plans:
+          - {name: c3-4, vcpu: 2, ram_gb: 4, disk_gb: 50, eur: 41}
+          - {name: c3-8, vcpu: 4, ram_gb: 8, disk_gb: 100, eur: 79}
+          - {name: c3-16, vcpu: 8, ram_gb: 16, disk_gb: 200, eur: 156}
+          - {name: c3-32, vcpu: 16, ram_gb: 32, disk_gb: 400, eur: 311}
+      - family: Memory R3
+        source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"
+        dedicated: true
+        plans:
+          - {name: r3-16, vcpu: 2, ram_gb: 16, disk_gb: 50, eur: 56}
+          - {name: r3-128, vcpu: 16, ram_gb: 128, disk_gb: 400, eur: 431}
+    units:
+      public_ipv4:      {eur_hour: 0.0027, source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"}
+      local_storage_gb: {eur_hour: 0.0001458, source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"}
+
+  scaleway:
+    checked: 2026-11-28
+    region: Not stated per region on the price page (DC PARIS 3 differs)
+    servers:
+      - family: Cost-Optimized PLAY2/PRO2 (shared vCPU)
+        source: "https://scaleway.com/en/pricing/virtual-instances"
+        plans:
+          - {name: PLAY2-PICO, vcpu: 1, ram_gb: 2, eur_hour: 0.014}
+          - {name: PLAY2-NANO, vcpu: 2, ram_gb: 4, eur_hour: 0.027}
+          - {name: PLAY2-MICRO, vcpu: 4, ram_gb: 8, eur_hour: 0.054}
+          - {name: PRO2-XXS, vcpu: 2, ram_gb: 8, eur_hour: 0.055}
+          - {name: PRO2-XS, vcpu: 4, ram_gb: 16, eur_hour: 0.11}
+          - {name: PRO2-S, vcpu: 8, ram_gb: 32, eur_hour: 0.219}
+          - {name: PRO2-M, vcpu: 16, ram_gb: 64, eur_hour: 0.438}
+          - {name: PRO2-L, vcpu: 32, ram_gb: 128, eur_hour: 0.877}
+      - family: Cost-Optimized Arm COPARM1
+        source: "https://scaleway.com/en/pricing/virtual-instances"
+        plans:
+          - {name: COPARM1-2C-8G, vcpu: 2, ram_gb: 8, eur_hour: 0.0426, arch: arm}
+          - {name: COPARM1-4C-16G, vcpu: 4, ram_gb: 16, eur_hour: 0.0857, arch: arm}
+          - {name: COPARM1-8C-32G, vcpu: 8, ram_gb: 32, eur_hour: 0.1724, arch: arm}
+          - {name: COPARM1-16C-64G, vcpu: 16, ram_gb: 64, eur_hour: 0.3454, arch: arm}
+          - {name: COPARM1-32C-128G, vcpu: 32, ram_gb: 128, eur_hour: 0.6935, arch: arm}
+      - family: Production-Optimized POP2 (dedicated vCPU)
+        source: "https://scaleway.com/en/pricing/virtual-instances"
+        dedicated: true
+        plans:
+          - {name: POP2-2C-8G, vcpu: 2, ram_gb: 8, eur_hour: 0.074}
+          - {name: POP2-4C-16G, vcpu: 4, ram_gb: 16, eur_hour: 0.147}
+          - {name: POP2-8C-32G, vcpu: 8, ram_gb: 32, eur_hour: 0.29}
+          - {name: POP2-16C-64G, vcpu: 16, ram_gb: 64, eur_hour: 0.59}
+          - {name: POP2-32C-128G, vcpu: 32, ram_gb: 128, eur_hour: 1.18}
+          - {name: POP2-64C-256G, vcpu: 64, ram_gb: 256, eur_hour: 2.35}
+    units:
+      public_ipv4:       {eur_hour: 0.004, source: "https://scaleway.com/en/pricing/virtual-instances", note: "Flexible IP."}
+      snapshot_gb:       {eur_hour: 0.000044, source: "https://scaleway.com/en/pricing/virtual-instances"}
+      block_storage_gb:  {eur_hour: 0.000118, source: "https://www.scaleway.com/en/pricing/storage/", note: "Block Storage 5K IOPS; 15K is 0.000177 per GB-hour."}
+      object_storage_gb: {eur: 0.0146, source: "https://www.scaleway.com/en/pricing/storage/", note: "Standard Multi-AZ; One Zone is 0.00752."}
+      object_storage_cold_gb: {eur: 0.00254, source: "https://www.scaleway.com/en/pricing/storage/", note: "Glacier."}
+      object_egress_gb:  {eur: 0.01, source: "https://www.scaleway.com/en/pricing/storage/", note: "After 75 GB free per month."}
