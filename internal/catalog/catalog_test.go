@@ -108,3 +108,12 @@ func TestParseRejectsBadData(t *testing.T) {
 		}
 	}
 }
+
+func TestClassifyCommitmentFees(t *testing.T) {
+	c := Default()
+	for _, typ := range []string{cur.TypeRIFee, cur.TypeSavingsPlanRecurringFee} {
+		if k := c.Classify(cur.LineItem{Type: typ, ProductCode: "AmazonRDS"}); k.ID != KindCommitment || !k.Dropped {
+			t.Errorf("%s classified as %s", typ, k.ID)
+		}
+	}
+}

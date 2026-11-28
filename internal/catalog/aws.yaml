@@ -83,4 +83,4 @@ rules:
   - {product: AWSDeveloperSupport, kind: support}
   - {product: AWSSupportBusiness, kind: support}
   - {product: AWSSupportEnterprise, kind: support}
-  - {product: ComputeSavingsPlans, kind: commitment}
+  # RIFee and SavingsPlanRecurringFee rows go to "commitment" by line type.

@@ -85,8 +85,8 @@ func TestLockinScoreSample(t *testing.T) {
 	}
 	score, band := LockinScore(a.Result(), cat)
 	// high: DynamoDB 30 + Lambda 13.10 + SQS 4.20 = 47.30
-	// medium: RDS 158 -> 79; comparable 903.32
-	want := 100 * (47.30 + 79) / 903.32
+	// medium: RDS 150 -> 75 (RI fee is commitment); comparable 895.32
+	want := 100 * (47.30 + 75) / 895.32
 	if math.Abs(score-want) > 0.01 || band != LockinLow {
 		t.Errorf("score %.2f %s, want %.2f low", score, band, want)
 	}

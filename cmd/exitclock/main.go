@@ -99,7 +99,7 @@ func runReport(fs *flag.FlagSet, args []string, _ io.Reader, out io.Writer) erro
 			return fmt.Errorf("-fx %q: want CURRENCY=units-per-EUR", *fx)
 		}
 		prices.FX.Rate[cur] = r
-		prices.FX.Date = "set with -fx"
+		prices.FX.Date, prices.FX.Source = "", "-fx"
 	}
 	cat := catalog.Default()
 	r, err := analyse(cat, fs.Args())

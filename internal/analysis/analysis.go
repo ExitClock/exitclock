@@ -4,6 +4,7 @@ package analysis
 
 import (
 	"sort"
+	"time"
 
 	"github.com/exitclock/exitclock/internal/catalog"
 	"github.com/exitclock/exitclock/internal/cur"
@@ -115,6 +116,23 @@ func (r Result) MonthlyComparable() float64 {
 // MonthlyUsage is Usage[kind][unit] per month covered by the export.
 func (r Result) MonthlyUsage(kind, unit string) float64 {
 	return r.Usage[kind][unit] / r.monthCount()
+}
+
+// PeriodHours is the number of hours in the months the export covers,
+// assuming whole months; 730 when the export has no dates.
+func (r Result) PeriodHours() float64 {
+	if len(r.Months) == 0 {
+		return 730
+	}
+	var h float64
+	for _, m := range r.Months {
+		t, err := time.Parse("2006-01", m)
+		if err != nil {
+			return 730 * r.monthCount()
+		}
+		h += t.AddDate(0, 1, 0).Sub(t).Hours()
+	}
+	return h
 }
 
 func (r Result) monthCount() float64 {

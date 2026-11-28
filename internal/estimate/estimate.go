@@ -45,9 +45,6 @@ type Estimate struct {
 	Providers   []Provider
 }
 
-// hoursPerMonth for converting usage hours to running units.
-const hoursPerMonth = 730
-
 // Run computes the estimate. The bill must be in a single currency that
 // prices.ToEUR can convert.
 func Run(r analysis.Result, cat *catalog.Catalog, prices *pricing.Prices) (*Estimate, error) {
@@ -84,7 +81,7 @@ func Run(r analysis.Result, cat *catalog.Catalog, prices *pricing.Prices) (*Esti
 
 	for _, cp := range cat.Providers {
 		pe := Provider{Catalog: cp, AWS: est.AWS}
-		ctx := &pricer{r: r, prices: prices, provider: cp.ID, cp: cp, months: months}
+		ctx := &pricer{r: r, prices: prices, provider: cp.ID, cp: cp, periodHours: r.PeriodHours()}
 		// Compute first: it determines included traffic for egress.
 		ids := make([]string, 0, len(awsByKind))
 		for id := range awsByKind {
@@ -133,19 +130,20 @@ func Run(r analysis.Result, cat *catalog.Catalog, prices *pricing.Prices) (*Esti
 
 // pricer carries per-provider state while pricing one bill.
 type pricer struct {
-	r          analysis.Result
-	prices     *pricing.Prices
-	provider   string
-	cp         catalog.Provider
-	months     float64
-	includedTB float64 // traffic included with the servers priced so far
+	r           analysis.Result
+	prices      *pricing.Prices
+	provider    string
+	cp          catalog.Provider
+	periodHours float64
+	includedTB  float64 // traffic included with the servers priced so far
 }
 
 func (p *pricer) unit(key string) (float64, bool) { return p.prices.Unit(p.provider, key) }
 
-// running converts monthly hours into a count of always-on units.
+// running converts usage hours into a count of always-on units over the
+// export's real calendar hours, so 31-day months do not add a phantom unit.
 func (p *pricer) running(hours float64) float64 {
-	return math.Ceil(hours/p.months/hoursPerMonth - 0.05)
+	return math.Ceil(hours/p.periodHours - 0.01)
 }
 
 // pricers price one kind at one provider: EUR per month, basis, ok.
@@ -184,7 +182,7 @@ func (p *pricer) servers(kind string, countTraffic bool) (float64, string, bool)
 		types = append(types, t)
 	}
 	sort.Strings(types)
-	var total float64
+	var total, trafficTB float64
 	var basis []string
 	for _, t := range types {
 		spec, ok := ParseInstanceType(t)
@@ -202,10 +200,12 @@ func (p *pricer) servers(kind string, countTraffic bool) (float64, string, bool)
 			return 0, fmt.Sprintf("no plan with %g vCPU / %g GB in the price list", spec.VCPU, spec.RAMGB), false
 		}
 		total += n * p.prices.Monthly(plan.Price)
-		if countTraffic {
-			p.includedTB += n * p.familyTrafficTB(plan)
-		}
+		trafficTB += n * p.familyTrafficTB(plan)
 		basis = append(basis, fmt.Sprintf("%g× %s for %s", n, plan.Name, t))
+	}
+	// Credit traffic only once every instance type was priced.
+	if countTraffic {
+		p.includedTB += trafficTB
 	}
 	note := ""
 	if kind != "compute" {

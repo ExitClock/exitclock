@@ -39,7 +39,7 @@ func TestRenderSample(t *testing.T) {
 	html := render(t, answers, SourceCLI)
 	for _, want := range []string{
 		"Exitclock report", "28 November 2026", "billed in USD", "ECB rate of 2026-11-17",
-		"€822", // 903.32 USD / 1.0989
+		"€815", // 895.32 USD / 1.0989
 		"Hetzner estimate", "OVHcloud estimate", "Scaleway estimate",
 		">L4<", "Lock-in score", "18%", // egress share 160/903.32
 		"DynamoDB (€27)", "Managed PostgreSQL / MySQL",

@@ -39,8 +39,9 @@ const (
 
 // Kinds that the classifier assigns without a rule.
 const (
-	KindOverhead = "overhead"
-	KindUnmapped = "unmapped"
+	KindOverhead   = "overhead"
+	KindCommitment = "commitment"
+	KindUnmapped   = "unmapped"
 )
 
 // Kind is a category of service that can be compared across providers.
@@ -130,7 +131,7 @@ func Parse(source, providers []byte) (*Catalog, error) {
 			errs = append(errs, fmt.Sprintf("kind %s: bad lockin %q", id, k.Lockin))
 		}
 	}
-	for _, id := range []string{KindOverhead, KindUnmapped} {
+	for _, id := range []string{KindOverhead, KindCommitment, KindUnmapped} {
 		if _, ok := c.Kinds[id]; !ok {
 			errs = append(errs, "missing built-in kind "+id)
 		}
@@ -164,11 +165,14 @@ func Parse(source, providers []byte) (*Catalog, error) {
 }
 
 // Classify returns the kind of a line item. Tax, credits and refunds are
-// overhead regardless of product; anything no rule matches is unmapped.
+// overhead and RI/Savings Plan fees are commitment, regardless of product;
+// anything no rule matches is unmapped.
 func (c *Catalog) Classify(li cur.LineItem) Kind {
 	switch li.Type {
 	case cur.TypeTax, cur.TypeCredit, cur.TypeRefund:
 		return c.Kinds[KindOverhead]
+	case cur.TypeRIFee, cur.TypeSavingsPlanRecurringFee:
+		return c.Kinds[KindCommitment] // amortised value is the unused part only
 	}
 	for _, r := range c.Rules {
 		if r.matches(li) {

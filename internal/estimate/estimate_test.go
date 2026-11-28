@@ -52,10 +52,10 @@ func provider(t *testing.T, e *Estimate, id string) Provider {
 func TestSampleTotals(t *testing.T) {
 	e := sampleEstimate(t)
 	const fx = 1.0989
-	if !near(e.AWS, 903.32/fx) {
-		t.Errorf("AWS = %.2f EUR, want %.2f", e.AWS, 903.32/fx)
+	if !near(e.AWS, 895.32/fx) {
+		t.Errorf("AWS = %.2f EUR, want %.2f", e.AWS, 895.32/fx)
 	}
-	if !near(e.EgressShare, 160/903.32) {
+	if !near(e.EgressShare, 160/895.32) {
 		t.Errorf("egress share = %.4f", e.EgressShare)
 	}
 	for _, p := range e.Providers {
@@ -134,5 +134,42 @@ func TestRunErrors(t *testing.T) {
 	r := analysis.Result{Currencies: []string{"JPY"}, ByKind: map[string]float64{"compute": 1}}
 	if _, err := Run(r, cat, prices); err == nil {
 		t.Error("unknown currency accepted")
+	}
+}
+
+func TestRunningTolerance(t *testing.T) {
+	oct := analysis.Result{Months: []string{"2026-10"}}
+	if h := oct.PeriodHours(); h != 744 {
+		t.Fatalf("October hours = %v, want 744", h)
+	}
+	p := &pricer{periodHours: oct.PeriodHours()}
+	for _, tc := range []struct{ hours, want float64 }{
+		{744, 1}, {720, 1}, {3 * 744, 3}, {10 * 744, 10}, {50 * 744, 50},
+		{372, 1}, // half a month still needs a server
+		{0, 0},
+	} {
+		if got := p.running(tc.hours); got != tc.want {
+			t.Errorf("running(%v) = %v, want %v", tc.hours, got, tc.want)
+		}
+	}
+}
+
+func TestUnpricedTypeGivesNoTrafficCredit(t *testing.T) {
+	r := analysis.Result{
+		Months: []string{"2026-10"}, Currencies: []string{"EUR"},
+		ByKind:        map[string]float64{"compute": 100, "egress": 90},
+		InstanceHours: map[string]map[string]float64{"compute": {"m5.large": 730, "x2gd.large": 730}},
+		Usage:         map[string]map[string]float64{"egress": {"GB": 5000}},
+	}
+	e, err := Run(r, catalog.Default(), pricing.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := provider(t, e, "hetzner")
+	if c := line(t, h, "compute"); c.Priced {
+		t.Fatalf("compute priced despite x2gd: %s", c.Basis)
+	}
+	if c := line(t, h, "egress"); !near(c.EU, 5) { // 5 TB × 1 EUR, no included traffic
+		t.Errorf("egress = %.2f (%s), want 5", c.EU, c.Basis)
 	}
 }

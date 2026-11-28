@@ -25,11 +25,11 @@ func TestAnalyzeSample(t *testing.T) {
 	if !near(r.Total, 993.32) {
 		t.Errorf("total = %.2f, want 993.32", r.Total)
 	}
-	// Dropped: tax 120, credit -50, unused Savings Plan commitment 20.
-	if !near(r.Comparable, 903.32) {
-		t.Errorf("comparable = %.2f, want 903.32", r.Comparable)
+	// Dropped: tax 120, credit -50, unused commitment 20 (Savings Plan) + 8 (RI).
+	if !near(r.Comparable, 895.32) {
+		t.Errorf("comparable = %.2f, want 895.32", r.Comparable)
 	}
-	if !near(r.MonthlyComparable(), 903.32) {
+	if !near(r.MonthlyComparable(), 895.32) {
 		t.Errorf("monthly = %.2f", r.MonthlyComparable())
 	}
 	// EC2 on demand 138.24 + SP-covered 160 (the negation row is zero).

@@ -26,8 +26,8 @@ func assertContains(t *testing.T, got string, wants ...string) {
 
 func TestSummarySample(t *testing.T) {
 	got := runOut(t, "", "summary", "../../testdata/cur2/sample.csv")
-	assertContains(t, got, "Months: 1", "USD", "Comparable per month: 903.32", "Lock-in score: 14/100 (low)",
-		"Managed PostgreSQL / MySQL", "158.00", "993.32", "Hetzner", "blocker")
+	assertContains(t, got, "Months: 1", "USD", "Comparable per month: 895.32", "Lock-in score: 14/100 (low)",
+		"Managed PostgreSQL / MySQL", "150.00", "993.32", "Hetzner", "blocker")
 }
 
 func TestLevelFlag(t *testing.T) {
@@ -50,7 +50,7 @@ func TestReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertContains(t, string(html), "€723", ">L4<", "set with -fx") // 903.32 / 1.25
+	assertContains(t, string(html), "€716", ">L4<", "rate given with -fx") // 895.32 / 1.25
 }
 
 func TestRunErrors(t *testing.T) {
