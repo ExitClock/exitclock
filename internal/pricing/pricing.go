@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -243,4 +244,17 @@ func (p *Prices) ToEUR(amount float64, currency string) (float64, error) {
 		return 0, fmt.Errorf("no exchange rate for %s; pass -fx %s=<units per EUR>", currency, currency)
 	}
 	return amount / r, nil
+}
+
+// OverrideFX replaces one exchange rate from "CURRENCY=units-per-EUR", for
+// bills in a currency the embedded rates lack or when a fixed rate is wanted.
+func (p *Prices) OverrideFX(spec string) error {
+	cur, rate, ok := strings.Cut(spec, "=")
+	r, err := strconv.ParseFloat(rate, 64)
+	if !ok || cur == "" || err != nil || r <= 0 {
+		return fmt.Errorf("exchange rate %q: want CURRENCY=units-per-EUR, e.g. USD=1.10", spec)
+	}
+	p.FX.Rate[cur] = r
+	p.FX.Date, p.FX.Source = "", "-fx"
+	return nil
 }

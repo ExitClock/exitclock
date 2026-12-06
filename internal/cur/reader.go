@@ -168,17 +168,22 @@ func ReadFile(path string, fn func(LineItem) error) error {
 		return err
 	}
 	defer f.Close()
-	var r io.Reader = f
-	if strings.HasSuffix(path, ".gz") {
-		gz, err := gzip.NewReader(f)
+	return ReadNamed(path, f, fn)
+}
+
+// ReadNamed is Read for a stream called name (a path or a file name in the
+// browser). Names ending in .gz are decompressed; errors carry the name.
+func ReadNamed(name string, r io.Reader, fn func(LineItem) error) error {
+	if strings.HasSuffix(name, ".gz") {
+		gz, err := gzip.NewReader(r)
 		if err != nil {
-			return fmt.Errorf("%s: %w", path, err)
+			return fmt.Errorf("%s: %w", name, err)
 		}
 		defer gz.Close()
 		r = gz
 	}
 	if err := Read(r, fn); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+		return fmt.Errorf("%s: %w", name, err)
 	}
 	return nil
 }
