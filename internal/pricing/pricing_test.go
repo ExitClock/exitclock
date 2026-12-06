@@ -66,8 +66,11 @@ func TestUnit(t *testing.T) {
 	if v, ok := p.Unit("hetzner", UnitPublicIPv4); !ok || v != 0 {
 		t.Errorf("hetzner ipv4 = %v %v, want 0 (included)", v, ok)
 	}
-	if _, ok := p.Unit("ovh", UnitBlockStorageGB); ok {
-		t.Error("ovh block storage price should be absent until verified")
+	if _, ok := p.Unit("hetzner", UnitBlockStorageGB); ok {
+		t.Error("hetzner block storage price should be absent until verified")
+	}
+	if v, ok := p.Unit("ovh", UnitBlockStorageGB); !ok || v <= 0 {
+		t.Errorf("ovh block storage = %v %v, want a positive price", v, ok)
 	}
 }
 
