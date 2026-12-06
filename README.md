@@ -2,15 +2,22 @@
 
 See what your cloud infrastructure would cost on EU providers (Hetzner, OVH, Scaleway), what blocks the move, and how exit-ready you are (L0–L4).
 
-Exitclock reads your cost export (CUR 2.0 / FOCUS CSV) **locally**. Nothing leaves your machine and the tool has no telemetry. Works with AWS.
+Exitclock reads your cost export (CUR 2.0 CSV; legacy CUR works too, FOCUS is planned) **locally**. Nothing leaves your machine and the tool has no telemetry. Works with AWS.
 
-> Status: early development. First release planned for February 2027.
+> Status: early development. Public launch planned for February 2027.
 
-## Try it (development build)
+## Run it
 
-```sh
-go run ./cmd/exitclock summary path/to/cur-export.csv.gz
-```
+Three ways, same engine and same report:
+
+- **In the browser:** [exitclock.eu/run](https://exitclock.eu/run). The
+  WebAssembly build reads the file in your browser tab; nothing is uploaded.
+- **CLI:** download the archive for your system from
+  [Releases](https://github.com/exitclock/exitclock/releases) (Linux, macOS,
+  Windows; amd64 and arm64), then `exitclock report path/to/cur-export.csv.gz`.
+- **Container:** see [Container](#container).
+
+From source: `go run ./cmd/exitclock summary path/to/cur-export.csv.gz`.
 
 `summary` groups amortised cost by service kind and rates the move to each EU
 provider: `ok` (like-for-like), `adapt` (equivalent exists, config or code
@@ -41,6 +48,34 @@ go run ./cmd/exitclock level
 Five questions place you on L0 (manual) to L4 (Kubernetes with GitOps,
 recreatable from git). `-answers infra=2,apps=3,deploy=2,rebuild=1,restore=1`
 skips the prompts. The level and the lock-in score are models, not measurements.
+
+## Container
+
+```sh
+docker run --rm --read-only --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD/exports:/data:ro" -v "$PWD:/out" \
+  ghcr.io/exitclock/exitclock report /data/cur-export.csv.gz
+```
+
+The exports are mounted read-only, the container has no network and no shell,
+and the report lands in the current folder as `exitclock-report.html`. The tool
+reads export files only; it needs no cloud credentials.
+
+## Verify a release
+
+Every release has `checksums.txt` with a keyless [cosign](https://docs.sigstore.dev/)
+signature made by the release workflow, an SPDX SBOM per archive, and a signed
+image.
+
+```sh
+ID='(?i)^https://github\.com/exitclock/exitclock/\.github/workflows/release\.yml@refs/tags/v'
+ISSUER=https://token.actions.githubusercontent.com
+cosign verify-blob --bundle checksums.txt.sigstore.json \
+  --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$ISSUER" checksums.txt
+sha256sum --ignore-missing -c checksums.txt
+cosign verify --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$ISSUER" \
+  ghcr.io/exitclock/exitclock:vX.Y.Z
+```
 
 ## Data
 

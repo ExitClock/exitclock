@@ -1,0 +1,85 @@
+# Release: push a tag vX.Y.Z; .github/workflows/release.yml runs GoReleaser.
+# Outputs: CLI archives (linux/macOS/windows, amd64/arm64), the browser build
+# (exitclock_X.Y.Z_web.tar.gz), checksums.txt signed with cosign (keyless,
+# GitHub OIDC), an SPDX SBOM per archive and a signed multi-arch image on GHCR.
+# Try it locally: goreleaser release --snapshot --clean
+version: 2
+project_name: exitclock
+
+before:
+  hooks:
+    - go mod verify
+    - sh -c 'cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/'
+
+builds:
+  - &build
+    id: cli
+    main: ./cmd/exitclock
+    binary: exitclock
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+    mod_timestamp: "{{.CommitTimestamp}}"
+  - <<: *build # same flags, browser target
+    id: wasm
+    main: ./cmd/exitclock-wasm
+    binary: exitclock # GoReleaser adds .wasm
+    goos: [js]
+    goarch: [wasm]
+
+archives:
+  - id: cli
+    ids: [cli]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md]
+  - id: web
+    ids: [wasm]
+    name_template: "{{.ProjectName}}_{{.Version}}_web"
+    formats: [tar.gz]
+    files:
+      - LICENSE
+      - src: web/worker.js
+        strip_parent: true
+      - src: web/wasm_exec.js
+        strip_parent: true
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive
+
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args: [sign-blob, "--bundle=${signature}", "${artifact}", --yes]
+
+dockers_v2:
+  - ids: [cli]
+    images: [ghcr.io/exitclock/exitclock]
+    tags: ["v{{.Version}}", "{{if not .Prerelease}}latest{{end}}"]
+    platforms: [linux/amd64, linux/arm64]
+    labels:
+      org.opencontainers.image.source: https://github.com/exitclock/exitclock
+      org.opencontainers.image.licenses: AGPL-3.0-only
+      org.opencontainers.image.version: "{{.Version}}"
+      org.opencontainers.image.revision: "{{.FullCommit}}"
+      org.opencontainers.image.description: Reads a cloud cost export locally and estimates EU provider costs. No network calls.
+
+docker_signs:
+  - cmd: cosign
+    args: [sign, "${artifact}@${digest}", --yes]
+
+changelog:
+  use: github
+  sort: asc
+
+release:
+  footer: |
+    Verify: see https://github.com/exitclock/exitclock#verify-a-release
