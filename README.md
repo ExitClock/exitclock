@@ -54,7 +54,7 @@ skips the prompts. The level and the lock-in score are models, not measurements.
 ```sh
 docker run --rm --read-only --network none --user "$(id -u):$(id -g)" \
   -v "$PWD/exports:/data:ro" -v "$PWD:/out" \
-  ghcr.io/exitclock/exitclock report /data/cur-export.csv.gz
+  ghcr.io/exitclock/exitclock:vX.Y.Z report /data/cur-export.csv.gz
 ```
 
 The exports are mounted read-only, the container has no network and no shell,
@@ -65,14 +65,14 @@ reads export files only; it needs no cloud credentials.
 
 Every release has `checksums.txt` with a keyless [cosign](https://docs.sigstore.dev/)
 signature made by the release workflow, an SPDX SBOM per archive, and a signed
-image.
+image. Use cosign v3 or newer.
 
 ```sh
 ID='(?i)^https://github\.com/exitclock/exitclock/\.github/workflows/release\.yml@refs/tags/v'
 ISSUER=https://token.actions.githubusercontent.com
 cosign verify-blob --bundle checksums.txt.sigstore.json \
   --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$ISSUER" checksums.txt
-sha256sum --ignore-missing -c checksums.txt
+shasum -a 256 --ignore-missing -c checksums.txt
 cosign verify --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$ISSUER" \
   ghcr.io/exitclock/exitclock:vX.Y.Z
 ```

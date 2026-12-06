@@ -17,6 +17,10 @@ import (
 	"github.com/exitclock/exitclock/internal/report"
 )
 
+// Version is the release version, set at build time with
+// -ldflags "-X github.com/exitclock/exitclock/internal/app.Version=...".
+var Version = "dev"
+
 // Exports calls yield once per cost export with its name (".gz" means gzip)
 // and contents, stopping at the first error.
 type Exports func(yield func(name string, r io.Reader) error) error

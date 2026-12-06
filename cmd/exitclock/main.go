@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -34,14 +35,11 @@ var commands = map[string]command{
 	"level":   {"[-answers infra=2,apps=3,...]", "exit-readiness level L0-L4 from five questions (asked interactively\n\t\tunless -answers is given)", runLevel},
 }
 
-// version is set at release build time with -ldflags.
-var version = "dev"
-
 func runVersion(fs *flag.FlagSet, args []string, _ io.Reader, out io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	_, err := fmt.Fprintln(out, "exitclock", version)
+	_, err := fmt.Fprintln(out, "exitclock", app.Version)
 	return err
 }
 
@@ -100,16 +98,12 @@ func runReport(fs *flag.FlagSet, args []string, _ io.Reader, out io.Writer) erro
 			return err
 		}
 	}
-	f, err := os.Create(*output)
-	if err != nil {
+	// Render first, so a failed run leaves an existing report in place.
+	var buf bytes.Buffer
+	if err := app.Report(&buf, app.Files(fs.Args()), app.Options{Answers: answers, FX: *fx, Source: report.SourceCLI, Now: time.Now()}); err != nil {
 		return err
 	}
-	err = app.Report(f, app.Files(fs.Args()), app.Options{Answers: answers, FX: *fx, Source: report.SourceCLI, Now: time.Now()})
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		os.Remove(*output)
+	if err := os.WriteFile(*output, buf.Bytes(), 0o644); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "Report written to %s\n", *output)

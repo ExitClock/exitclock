@@ -1,6 +1,7 @@
 // Web worker for the browser build. The page posts File objects; this worker
 // reads them with the WebAssembly build and posts back the HTML report. It
-// fetches only exitclock.wasm and wasm_exec.js from its own folder.
+// fetches only exitclock.wasm and wasm_exec.js from its own folder. The server
+// must send exitclock.wasm as application/wasm (instantiateStreaming needs it).
 //
 // Messages in:  {type: "questions"} | {type: "report", files: File[], answers: ""}
 // Messages out: {type: "questions", json} | {type: "progress", bytes}

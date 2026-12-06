@@ -15,6 +15,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"syscall/js"
@@ -25,13 +26,10 @@ import (
 	"github.com/exitclock/exitclock/internal/report"
 )
 
-// version is set at release build time with -ldflags.
-var version = "dev"
-
 func main() {
 	questions, _ := json.Marshal(readiness.Questions)
 	js.Global().Set("exitclock", js.ValueOf(map[string]any{
-		"version":   version,
+		"version":   app.Version,
 		"questions": js.FuncOf(func(js.Value, []js.Value) any { return string(questions) }),
 		"report":    js.FuncOf(reportFunc),
 	}))
@@ -78,9 +76,8 @@ func blobs(files, onRead js.Value) app.Exports {
 					onRead.Invoke(read)
 				}
 			}}
-			err := yield(f.Get("name").String(), s)
-			s.reader.Call("cancel")
-			if err != nil {
+			if err := yield(f.Get("name").String(), s); err != nil {
+				s.cancel()
 				return err
 			}
 		}
@@ -95,6 +92,15 @@ type stream struct {
 	done    bool
 	onChunk func(int)
 }
+
+// cancel stops a stream that was not read to the end, ignoring the result.
+func (s *stream) cancel() {
+	if !s.done {
+		s.reader.Call("cancel").Call("catch", noop)
+	}
+}
+
+var noop = js.FuncOf(func(js.Value, []js.Value) any { return nil })
 
 func (s *stream) Read(p []byte) (int, error) {
 	for len(s.buf) == 0 {
@@ -142,6 +148,11 @@ func promise(fn func() (any, error)) js.Value {
 		resolve, reject := a[0], a[1]
 		go func() {
 			defer executor.Release()
+			defer func() {
+				if r := recover(); r != nil { // settle the promise instead of hanging the page
+					reject.Invoke(js.Global().Get("Error").New(fmt.Sprint("internal error: ", r)))
+				}
+			}()
 			v, err := fn()
 			if err != nil {
 				reject.Invoke(js.Global().Get("Error").New(err.Error()))
