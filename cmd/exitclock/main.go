@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,11 +16,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/exitclock/exitclock/internal/analysis"
+	"github.com/exitclock/exitclock/internal/app"
 	"github.com/exitclock/exitclock/internal/catalog"
-	"github.com/exitclock/exitclock/internal/cur"
-	"github.com/exitclock/exitclock/internal/estimate"
-	"github.com/exitclock/exitclock/internal/pricing"
 	"github.com/exitclock/exitclock/internal/readiness"
 	"github.com/exitclock/exitclock/internal/report"
 )
@@ -33,7 +31,16 @@ type command struct {
 var commands = map[string]command{
 	"summary": {"FILE...", "amortised cost per service kind and migration effort per EU provider,\n\t\tfrom CUR 2.0 CSV files (.csv or .csv.gz)", runSummary},
 	"report":  {"[-o FILE] [-answers ...] [-fx USD=1.10] FILE...", "self-contained HTML report: EUR estimate per EU provider, blockers,\n\t\treadiness level and lock-in score (print it to PDF from the browser)", runReport},
+	"version": {"", "print the release version", runVersion},
 	"level":   {"[-answers infra=2,apps=3,...]", "exit-readiness level L0-L4 from five questions (asked interactively\n\t\tunless -answers is given)", runLevel},
+}
+
+func runVersion(fs *flag.FlagSet, args []string, _ io.Reader, out io.Writer) error {
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintln(out, "exitclock", app.Version)
+	return err
 }
 
 func usage() string {
@@ -91,50 +98,16 @@ func runReport(fs *flag.FlagSet, args []string, _ io.Reader, out io.Writer) erro
 			return err
 		}
 	}
-	prices := pricing.Default()
-	if *fx != "" {
-		cur, rate, ok := strings.Cut(*fx, "=")
-		r, err := strconv.ParseFloat(rate, 64)
-		if !ok || err != nil || r <= 0 {
-			return fmt.Errorf("-fx %q: want CURRENCY=units-per-EUR", *fx)
-		}
-		prices.FX.Rate[cur] = r
-		prices.FX.Date, prices.FX.Source = "", "-fx"
-	}
-	cat := catalog.Default()
-	r, err := analyse(cat, fs.Args())
-	if err != nil {
+	// Render first, so a failed run leaves an existing report in place.
+	var buf bytes.Buffer
+	if err := app.Report(&buf, app.Files(fs.Args()), app.Options{Answers: answers, FX: *fx, Source: report.SourceCLI, Now: time.Now()}); err != nil {
 		return err
 	}
-	est, err := estimate.Run(r, cat, prices)
-	if err != nil {
-		return err
-	}
-	f, err := os.Create(*output)
-	if err != nil {
-		return err
-	}
-	err = report.Render(f, report.Input{Result: r, Catalog: cat, Prices: prices, Estimate: est,
-		Answers: answers, Source: report.SourceCLI, Generated: time.Now()})
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
+	if err := os.WriteFile(*output, buf.Bytes(), 0o644); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "Report written to %s\n", *output)
 	return nil
-}
-
-// analyse reads all paths into one analysis result.
-func analyse(cat *catalog.Catalog, paths []string) (analysis.Result, error) {
-	a := analysis.New(cat)
-	for _, p := range paths {
-		if err := cur.ReadFile(p, a.Add); err != nil {
-			return analysis.Result{}, err
-		}
-	}
-	return a.Result(), nil
 }
 
 func runSummary(fs *flag.FlagSet, args []string, _ io.Reader, out io.Writer) error {
@@ -198,7 +171,7 @@ func ask(in io.Reader, out io.Writer) (readiness.Answers, error) {
 
 func summary(paths []string, out io.Writer) error {
 	cat := catalog.Default()
-	r, err := analyse(cat, paths)
+	r, err := app.Analyse(cat, app.Files(paths))
 	if err != nil {
 		return err
 	}
