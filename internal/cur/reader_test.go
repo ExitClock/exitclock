@@ -92,6 +92,7 @@ func TestNormaliseHeader(t *testing.T) {
 		"product/regionCode":                   "product_region_code",
 		"pricing/unit":                         "pricing_unit",
 		"\uFEFFline_item_product_code":         "line_item_product_code",
+
 		"reservation_unused_amortized_upfront_fee_for_billing_period": "reservation_unused_amortized_upfront_fee_for_billing_period",
 	} {
 		if got := NormaliseHeader(in); got != want {
