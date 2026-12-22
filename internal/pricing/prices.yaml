@@ -64,12 +64,12 @@ providers:
       load_balancer:    {eur: 7.49, source: "https://www.hetzner.com/cloud/load-balancer/", note: "LB11; LB21 is 21.49, LB31 is 42.99."}
 
   ovh:
-    checked: 2026-11-28
+    checked: 2026-12-06
     region: Europe (no regional prices published)
     servers:
       - family: General Purpose B3
         source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"
-        note: "Prices from 1 Oct 2026, no commitment, including local storage and public IPv4 that are billed separately since then. The price page itself shows USD only."
+        note: "Prices from 1 Oct 2026, no commitment, including local storage and public IPv4 that are billed separately since then. The English price page shows USD; the French page (EUR excl. VAT) matches: b3-8 0.0512/h + IPv4 + 50 GB local storage = ~45 (checked 2026-12-06)."
         dedicated: true
         plans:
           - {name: b3-8, vcpu: 2, ram_gb: 8, disk_gb: 50, eur: 45}
@@ -95,6 +95,11 @@ providers:
     units:
       public_ipv4:      {eur_hour: 0.0027, source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"}
       local_storage_gb: {eur_hour: 0.0001458, source: "https://blog.ovhcloud.com/en/posts/public-cloud-pricing-update-october-2026/"}
+      block_storage_gb:  {eur_hour: 0.000059, source: "https://www.ovhcloud.com/fr/public-cloud/prices/", note: "Block Storage Classic; High Speed is 0.000119 per GB-hour."}
+      object_storage_gb: {eur_hour: 0.00001917, source: "https://www.ovhcloud.com/fr/public-cloud/prices/", note: "Standard S3 Multi-Zone, first 50 TiB, priced per GiB (AWS GB-Mo is GiB too)."}
+      object_egress_gb:  {eur: 0, source: "https://www.ovhcloud.com/fr/public-cloud/prices/", note: "Outgoing traffic from Standard Object Storage is listed as free."}
+      egress_tb:         {eur: 0, source: "https://www.ovhcloud.com/fr/public-cloud/prices/", note: "Outbound public traffic is included in instance prices outside Asia-Pacific."}
+      load_balancer:     {eur_hour: 0.0083, source: "https://www.ovhcloud.com/fr/public-cloud/prices/", note: "Load Balancer S."}
 
   scaleway:
     checked: 2026-11-28
@@ -131,6 +136,7 @@ providers:
           - {name: POP2-64C-256G, vcpu: 64, ram_gb: 256, eur_hour: 2.35}
     units:
       public_ipv4:       {eur_hour: 0.004, source: "https://scaleway.com/en/pricing/virtual-instances", note: "Flexible IP."}
+      load_balancer:     {eur_hour: 0.023, source: "https://www.scaleway.com/en/pricing/network/", note: "LB-S, 200 Mbps; checked 2026-12-06. Instance egress price not published on the instance or network pages."}
       snapshot_gb:       {eur_hour: 0.000044, source: "https://scaleway.com/en/pricing/virtual-instances"}
       block_storage_gb:  {eur_hour: 0.000118, source: "https://www.scaleway.com/en/pricing/storage/", note: "Block Storage 5K IOPS; 15K is 0.000177 per GB-hour."}
       object_storage_gb: {eur: 0.0146, source: "https://www.scaleway.com/en/pricing/storage/", note: "Standard Multi-AZ; One Zone is 0.00752."}
