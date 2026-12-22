@@ -4,7 +4,9 @@ See what your cloud infrastructure would cost on EU providers (Hetzner, OVH, Sca
 
 Exitclock reads your cost export (CUR 2.0 CSV; legacy CUR works too, FOCUS is planned) **locally**. Nothing leaves your machine and the tool has no telemetry. Works with AWS.
 
-> Status: early development. Public launch planned for February 2027.
+> Status: early development, no release yet. The browser version, downloads and
+> container image below arrive with v0.1.0; until then, run it from source.
+> Public launch planned for February 2027.
 
 ## Run it
 
@@ -24,7 +26,7 @@ provider: `ok` (like-for-like), `adapt` (equivalent exists, config or code
 changes), `blocker` (no equivalent) or `unknown` (not verified yet). Costs are
 amortised: Savings Plan and Reserved Instance
 commitments are spread over the usage they cover, so the numbers compare fairly
-with an EU provider's monthly price. Legacy CUR headers (`lineItem/...`) work too.
+with an EU provider's monthly price.
 A synthetic sample lives in `testdata/cur2/`.
 
 ### Report

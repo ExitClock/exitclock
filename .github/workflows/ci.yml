@@ -13,14 +13,4 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: gofmt
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - run: go vet ./...
-      - run: go test -race ./...
-      - name: browser build
-        run: |
-          mkdir -p /tmp/web
-          GOOS=js GOARCH=wasm go vet ./cmd/exitclock-wasm
-          GOOS=js GOARCH=wasm go build -o /tmp/web/exitclock.wasm ./cmd/exitclock-wasm
-          cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /tmp/web/
-          node web/smoke.mjs /tmp/web testdata/cur2/sample.csv
+      - run: bash scripts/check.sh
